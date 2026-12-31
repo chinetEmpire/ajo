@@ -89,3 +89,15 @@ Phases 1–5 are implemented locally. The app includes the foundation, contribut
 - Removed manual code entry and made existing codes read-only; update payloads cannot change codes.
 - Added field-specific validation messages, trimmed optional email addresses, and refreshed dashboard/member details after saving.
 - Verified with mocked server-action regression checks for creation, validation, collision retries/limits, edit code preservation and viewer denial. Application lint (excluding temporary browser tooling) and production build passed. Live database creation was not exercised.
+
+## Installation and launch responsiveness
+
+- Added a static web app manifest with standalone launch mode, branded 192/512px icons, a maskable icon and Apple touch icon.
+- Added contextual installation UI on login and workspace pages: supported-browser install events, iPhone/iPad home-screen instructions, session dismissal and suppression after installation. Added connectivity feedback; no financial records or private routes are cached offline.
+- Added mobile safe-area metadata and standalone styling, plus a branded workspace loading skeleton.
+- Deduplicated staff authentication/profile reads within each React server render using React cache. Access checks remain per request; no cross-user or persistent authentication cache was introduced.
+- Excluded the public manifest and installation icons from authentication proxy work.
+- Public production login timing from this machine: first HTTPS connection took roughly 21-24 seconds, dominated by TLS setup; a reused connection completed in 0.46 seconds. This does not establish a Vercel cold start or measure authenticated dashboard queries. Hosting region/Fluid settings remain unverified.
+- Production build passed. Local production-browser checks passed for manifest/icons, simulated native install acceptance, iPhone guidance, 320px overflow, dismissal and offline status. Actual home-screen installation on physical devices remains to be checked after deployment.
+- Changes are local and require redeployment to appear at ajo-two.vercel.app.
+- Final application ESLint check passed (temporary browser tooling excluded).

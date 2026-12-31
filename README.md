@@ -63,3 +63,9 @@ Phase 3 payment rules: record against a selected obligation (including a future 
 Before enabling financial workflows, also verify payment idempotency/concurrency, overpayment rejection, selected advances, reversal authorization and balance reconciliation; verify receipt upload retry, private access, and viewer denial. These database and RLS checks are pending until the correct project is confirmed.
 
 Phase 4 monitoring uses a selected active cycle on the dashboard, displays dated receipts and reversal adjustments in the seven-day trend, provides daily/weekly/monthly obligation views and daily receipt history, and links participant records to cycle-by-cycle statements. Weeks run Monday through Sunday. Calendar access includes active and historical cycles. Verify dashboard, calendar, and statement totals against the underlying obligations and payments after applying migration `202612310004_monitoring.sql`.
+
+## Mobile installation
+
+Tallyday includes a standalone web app manifest and branded installation icons. Deploy over HTTPS. Supported Chromium browsers expose an Install app suggestion when browser eligibility requirements are met. On iPhone/iPad, use Safari > Share > Add to Home Screen (enable Open as Web App if offered). Installation does not enable offline payments or cache private financial data.
+
+For slow Vercel launches, compare fresh and reused connections and inspect Vercel function timing before assigning a cause. Check that the function region is close to the Supabase database and review Fluid compute settings. Staff lookups are deduplicated only within a server render. Do not persistently cache role checks or private financial responses.

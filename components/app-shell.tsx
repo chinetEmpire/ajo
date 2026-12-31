@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { InstallApp } from "@/components/install-app";
 import { usePathname } from "next/navigation";
 import { House, UsersRound, Plus, CalendarDays, ChartNoAxesCombined, Layers, ShieldCheck, Settings, LogOut } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
@@ -23,6 +24,6 @@ export function AppShell({ children, role, preview = false }: { children: React.
       {preview ? <Link href="/login" className="role-pill"><ShieldCheck size={18} /> Staff sign in</Link> : <><Link href="/settings" className="role-pill"><ShieldCheck size={18} />{role === "super_admin" ? "Super admin" : role === "viewer" ? "Viewer" : "Admin"}</Link><form action={signOut}><button className="icon-button" aria-label="Sign out"><LogOut size={20} /></button></form></>}
     </div></div></header>
     <nav className="main-nav" aria-label="Primary navigation"><div className="nav-links">{navigation.map(({ href, label, icon: Icon }) => <Link href={href} key={href} aria-current={isSelected(href) ? "page" : undefined} className={`nav-item ${isSelected(href) ? "selected" : ""} ${href === "/record" ? "record-nav" : ""}`}><span className="nav-icon"><Icon size={24} strokeWidth={1.8} /></span><span>{label}</span></Link>)}</div><div className="sidebar-foot"><span className="mini-label">A little every day.</span><p>A better tomorrow.</p><Link href="/cycles"><CalendarDays size={18} /> Manage cycles</Link><Link href="/settings"><Settings size={18} /> Workspace settings</Link></div></nav>
-    <main id="main-content" className="main-content">{children}</main>
+    <main id="main-content" className="main-content"><InstallApp />{children}</main>
   </>;
 }

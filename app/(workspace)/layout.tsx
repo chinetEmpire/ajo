@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { WorkspaceLoading } from "@/components/workspace-loading";
 import { io } from "next/cache";
 import { AppShell } from "@/components/app-shell";
 import { requireStaff } from "@/lib/auth/session";
@@ -11,5 +12,5 @@ async function Workspace({ children }: { children: React.ReactNode }) {
   return <AppShell role={profile.role}>{children}</AppShell>;
 }
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<div className="loading-screen">Opening your workspace…</div>}><Workspace>{children}</Workspace></Suspense>;
+  return <Suspense fallback={<WorkspaceLoading />}><Workspace>{children}</Workspace></Suspense>;
 }
