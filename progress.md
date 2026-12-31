@@ -81,3 +81,11 @@ Phases 1–5 are implemented locally. The app includes the foundation, contribut
 - Added safe-area spacing, mobile 16px form text and narrow-screen stacked actions.
 - Browser layout checks passed at 320, 360, 375, 390, 414, 768 and 1024px for the rendered dashboard and long-content form fixtures, including bundled font styles. No document horizontal overflow detected; reviewed mobile screenshots.
 - ESLint and production build passed before the final mobile header-height correction; browser checks passed again after it. Authenticated live workflows were not exercised.
+
+## Participant creation fix
+
+- Fixed new-participant validation: the create form omits status, so the server now assigns active status on creation and still requires a valid status on edits.
+- Participant codes are generated server-side as PT- plus 12 uppercase hexadecimal characters. Existing database uniqueness rejects collisions; creation retries twice with fresh codes. No schema migration is needed for the existing foundation schema.
+- Removed manual code entry and made existing codes read-only; update payloads cannot change codes.
+- Added field-specific validation messages, trimmed optional email addresses, and refreshed dashboard/member details after saving.
+- Verified with mocked server-action regression checks for creation, validation, collision retries/limits, edit code preservation and viewer denial. Application lint (excluding temporary browser tooling) and production build passed. Live database creation was not exercised.

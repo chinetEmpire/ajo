@@ -311,3 +311,7 @@ Still to decide before dependent work:
 - Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
 - Supabase private storage: https://supabase.com/docs/guides/storage/buckets/fundamentals
 - Supabase database and backup scope: https://supabase.com/docs/guides/database/overview
+
+## Participant code generation
+
+The application assigns new participants a server-generated code (PT- followed by 12 uppercase hexadecimal characters). The existing participants.participant_code UNIQUE constraint is authoritative; the application retries a uniqueness conflict twice. Existing codes are preserved during edits, and new participants start active. This change requires no migration when the foundation schema is already applied.

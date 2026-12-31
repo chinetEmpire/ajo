@@ -25,7 +25,9 @@ export function ParticipantForm({
   return (
     <form action={action} className={participant ? "participant-form" : "form-stack participant-create-form"}>
       <input type="hidden" name="id" value={participant?.id ?? ""} />
-      <label>Participant code<input name="participant_code" required maxLength={40} defaultValue={participant?.participant_code} disabled={!editable} /></label>
+      {participant
+        ? <label>Participant code<input value={participant.participant_code} readOnly /></label>
+        : <p className="muted small">A unique participant code is assigned automatically when you add a member.</p>}
       <label>Full name<input name="full_name" required maxLength={120} defaultValue={participant?.full_name} disabled={!editable} /></label>
       <label>Phone number<input name="phone" type="tel" required maxLength={40} defaultValue={participant?.phone} disabled={!editable} /></label>
       <label>Email (optional)<input name="email" type="email" maxLength={254} defaultValue={participant?.email ?? ""} disabled={!editable} /></label>
