@@ -315,3 +315,5 @@ Still to decide before dependent work:
 ## Participant code generation
 
 The application assigns new participants a server-generated code (PT- followed by 12 uppercase hexadecimal characters). The existing participants.participant_code UNIQUE constraint is authoritative; the application retries a uniqueness conflict twice. Existing codes are preserved during edits, and new participants start active. This change requires no migration when the foundation schema is already applied.
+
+The payment form now groups outstanding obligations by participant code within the selected cycle and selects the oldest unpaid contribution date. The selected obligation date and balance remain visible. Future-date payments require explicit confirmation in the form. The database still validates a single explicit obligation ID and rejects overpayments; this is not automatic allocation across multiple obligations.

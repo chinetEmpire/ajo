@@ -23,6 +23,11 @@ export type PaymentObligation = {
 
 type PaymentCycle = { id: string; name: string };
 
+function outstandingForCycle(obligations: PaymentObligation[], cycleId: string) {
+  return obligations.filter(item => item.cycle_id === cycleId)
+    .sort((a, b) => a.contribution_date.localeCompare(b.contribution_date) || a.obligation_id.localeCompare(b.obligation_id));
+}
+
 function lagosDateTimeNow() {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Lagos",
@@ -46,7 +51,7 @@ export function PaymentRecorder({
 }) {
   const firstCycle = cycles[0]?.id ?? "";
   const [cycleId, setCycleId] = useState(firstCycle);
-  const firstObligation = obligations.find(item => item.cycle_id === firstCycle);
+  const firstObligation = outstandingForCycle(obligations, firstCycle)[0];
   const [obligationId, setObligationId] = useState(firstObligation?.obligation_id ?? "");
   const [amount, setAmount] = useState(firstObligation ? formatMinorUnitsForInput(firstObligation.remaining_minor) : "");
   const [receivedAt, setReceivedAt] = useState("");
@@ -58,20 +63,23 @@ export function PaymentRecorder({
   const [uploadMessage, setUploadMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const submissionKey = useRef("");
-  const availableObligations = obligations.filter(item => item.cycle_id === cycleId);
+  const availableObligations = outstandingForCycle(obligations, cycleId);
   const selectedObligation = availableObligations.find(item => item.obligation_id === obligationId);
+  const participants = Array.from(new Map(
+    availableObligations.map(item => [item.participant_code, item.participant_name]),
+  ), ([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name));
 
   function chooseCycle(nextCycleId: string) {
-    const nextObligation = obligations.find(item => item.cycle_id === nextCycleId);
+    const nextObligation = outstandingForCycle(obligations, nextCycleId)[0];
     setCycleId(nextCycleId);
     setObligationId(nextObligation?.obligation_id ?? "");
     setAmount(nextObligation ? formatMinorUnitsForInput(nextObligation.remaining_minor) : "");
     submissionKey.current = "";
   }
 
-  function chooseObligation(nextObligationId: string) {
-    const nextObligation = availableObligations.find(item => item.obligation_id === nextObligationId);
-    setObligationId(nextObligationId);
+  function chooseParticipant(participantCode: string) {
+    const nextObligation = availableObligations.find(item => item.participant_code === participantCode);
+    setObligationId(nextObligation?.obligation_id ?? "");
     setAmount(nextObligation ? formatMinorUnitsForInput(nextObligation.remaining_minor) : "");
     submissionKey.current = "";
   }
@@ -80,6 +88,10 @@ export function PaymentRecorder({
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
+    if (selectedObligation?.timing_status === "future" && formData.get("confirm_advance") !== "on") {
+      setErrorMessage("Confirm the future contribution date before recording an advance.");
+      return;
+    }
     if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
     formData.set("submission_key", submissionKey.current);
     setErrorMessage("");
@@ -125,18 +137,22 @@ export function PaymentRecorder({
           <label>Contribution cycle<select name="cycle_id" value={cycleId} onChange={event => chooseCycle(event.target.value)} required>
             {cycles.map(cycle => <option value={cycle.id} key={cycle.id}>{cycle.name}</option>)}
           </select></label>
-          <label>Participant and contribution date<select name="obligation_id" value={obligationId} onChange={event => chooseObligation(event.target.value)} required>
+          <input type="hidden" name="obligation_id" value={obligationId} />
+          <label className="payment-participant-field">Participant<select name="participant_code" value={selectedObligation?.participant_code ?? ""} onChange={event => chooseParticipant(event.target.value)} required>
             {availableObligations.length === 0 && <option value="">No balance remains in this cycle</option>}
-            {availableObligations.map(item => <option value={item.obligation_id} key={item.obligation_id}>
-              {item.participant_name} · {item.participant_code} · {item.contribution_date} · Balance {formatNairaFromMinorUnits(item.remaining_minor)} · {item.timing_status}
-            </option>)}
+            {participants.map(person => <option value={person.code} key={person.code}>{person.name}</option>)}
           </select></label>
           {selectedObligation && <p className="payment-balance-note">
+            {selectedObligation.participant_code} · Paying the oldest unpaid contribution: {selectedObligation.contribution_date}.<br />
             Expected {formatNairaFromMinorUnits(selectedObligation.expected_amount_minor)} · received {formatNairaFromMinorUnits(selectedObligation.net_paid_minor)} · remaining {formatNairaFromMinorUnits(selectedObligation.remaining_minor)}
           </p>}
+          {selectedObligation?.timing_status === "future" && <label className="payment-advance-confirmation" key={obligationId}>
+            <input type="checkbox" name="confirm_advance" required />
+            Apply this advance to the contribution for {selectedObligation.contribution_date}.
+          </label>}
           <label>Amount received (NGN)<input name="amount" value={amount} onChange={event => { setAmount(event.target.value); submissionKey.current = ""; }} inputMode="decimal" pattern="^\d+(\.\d{1,2})?$" required maxLength={20} /></label>
           <label>Payment method<select name="payment_method" defaultValue="bank_transfer"><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="other">Other</option></select></label>
-          <label>Received at (Africa/Lagos)<input name="received_at_local" type="datetime-local" value={receivedAt} onChange={event => { setReceivedAt(event.target.value); submissionKey.current = ""; }} required /></label>
+          <label className="payment-received-field">Received at (Africa/Lagos)<input name="received_at_local" type="datetime-local" value={receivedAt} onChange={event => { setReceivedAt(event.target.value); submissionKey.current = ""; }} required /></label>
           <label>Payment reference (optional)<input name="payment_reference" maxLength={120} /></label>
           <label>Remarks (optional)<textarea name="remarks" rows={3} maxLength={1000} /></label>
         </fieldset>

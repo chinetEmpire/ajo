@@ -101,3 +101,10 @@ Phases 1–5 are implemented locally. The app includes the foundation, contribut
 - Production build passed. Local production-browser checks passed for manifest/icons, simulated native install acceptance, iPhone guidance, 320px overflow, dismissal and offline status. Actual home-screen installation on physical devices remains to be checked after deployment.
 - Changes are local and require redeployment to appear at ajo-two.vercel.app.
 - Final application ESLint check passed (temporary browser tooling excluded).
+
+## Payment participant selection and date-field width
+
+- Replaced the combined obligation dropdown with one names-only entry per participant, keyed by unique participant code.
+- With user authorization to choose the best method, the form targets the participant's oldest unpaid contribution in the selected cycle. Its date and balance remain visible in the summary. Future contributions require explicit date confirmation; payment posting remains one obligation at a time.
+- Received-at now spans the full form width, with native date/time intrinsic sizing constrained to its container.
+- Component checks passed for deduplication, oldest-date allocation, remaining amount, participant/cycle switching and future confirmation. Browser width checks passed at 320/360/390/414px. Production build and application lint passed; live payment posting was not exercised.

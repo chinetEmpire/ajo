@@ -122,10 +122,6 @@ export function HomeDashboard({
   return <>
     {preview && <div className="preview-notice"><span><span className="status-dot" /> Sample workspace <span className="notice-detail">· Sample data, not live financial records</span></span><Link href="/login">Sign in <ArrowUpRight size={14} /></Link></div>}
     <div className="page-heading"><p className="eyebrow"><span className="status-dot" />{preview ? "SAMPLE CONTRIBUTION DATA" : today}</p><h1>Contribution overview</h1><p>Every contribution. One clear view.</p></div>
-    {!preview && cycles.length > 0 && <form className="dashboard-cycle-filter" action="/" method="get">
-      <label>Active cycle<select name="cycle" defaultValue={selectedCycleId}>{cycles.map(item => <option value={item.cycle_id} key={item.cycle_id}>{item.cycle_name}</option>)}</select></label>
-      <button className="button secondary" type="submit">View cycle</button>
-    </form>}
     {!preview && !cycle ? <section className="panel empty-state">
       <span className="empty-icon"><CircleHelp size={30} /></span><h2>No active cycle yet</h2>
       <p>Activate a contribution cycle to see live collection totals, daily monitoring, and participant balances here.</p>

@@ -195,3 +195,32 @@ textarea {
 @media(display-mode:standalone){body{overscroll-behavior-y:none}.auth-page{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}}
 
 .auth-page .install-banner{max-width:440px;margin:0}
+
+/* Native date/time controls must not impose their intrinsic width on the grid. */
+.payment-form fieldset > .payment-received-field {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+.payment-received-field input[type="datetime-local"] {
+  display: block;
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  max-width: 100%;
+  min-inline-size: 100%;
+  padding-inline: 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.payment-received-field input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+.payment-received-field input::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
+}
+.payment-form fieldset > .payment-participant-field,
+.payment-form fieldset > .payment-advance-confirmation { grid-column: 1 / -1; }
+.payment-advance-confirmation { display: flex; flex-direction: row; align-items: flex-start; line-height: 1.6; font-weight: 500; }
+.payment-advance-confirmation input { width: auto; min-height: auto; flex-shrink: 0; margin-top: 4px; }
