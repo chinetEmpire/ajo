@@ -12,6 +12,7 @@ import {
   type ParticipantOption,
 } from "@/features/cycles/forms";
 import { requireStaff } from "@/lib/auth/session";
+import { getLagosDate } from "@/lib/dates";
 import { formatNairaFromMinorUnits } from "@/lib/money";
 import { supabaseConfig } from "@/lib/supabase/config";
 
@@ -49,6 +50,7 @@ async function CycleList() {
   const editable = profile.role !== "viewer";
   const canManageCycles = profile.role === "super_admin";
   const activeParticipants = participants.filter(person => person.status === "active");
+  const todayInLagos = getLagosDate();
 
   return <>
     {canManageCycles && <section className="panel"><div className="section-heading"><h2>Create a contribution cycle</h2><span className="phase-pill">Draft</span></div><CycleForm /></section>}
@@ -57,6 +59,8 @@ async function CycleList() {
       {cycles.length === 0 ? <p className="empty-text">No cycles yet. A super administrator can create the first draft cycle.</p> :
         cycles.map(cycle => {
           const cycleMemberships = memberships.filter(member => member.cycle_id === cycle.id);
+          const canAddMembers = cycle.status === "draft" ||
+            (cycle.status === "active" && todayInLagos <= cycle.start_date);
           return <article className="cycle-management-card" key={cycle.id}>
             <div className="cycle-management-heading">
               <div><p className="eyebrow">{cycle.frequency.toUpperCase()} CONTRIBUTION</p><h3>{cycle.name}</h3></div>
@@ -77,8 +81,9 @@ async function CycleList() {
                 <span><strong>{member.participant.full_name}</strong><small>{member.participant.participant_code} · {member.participant.status}</small></span>
                 {cycle.status === "draft" && editable && <RemoveMembershipButton membershipId={member.id} />}
               </div>)}
-              {cycle.status === "draft" && editable && <AddMembershipForm
+              {canAddMembers && editable && <AddMembershipForm
                 cycleId={cycle.id}
+                activeStartDate={cycle.status === "active" ? cycle.start_date : undefined}
                 participants={activeParticipants.filter(person =>
                   !cycleMemberships.some(member => member.participant_id === person.id),
                 )}

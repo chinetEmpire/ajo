@@ -49,14 +49,17 @@ export function CycleForm({ cycle }: { cycle?: Cycle }) {
 export function AddMembershipForm({
   cycleId,
   participants,
+  activeStartDate,
 }: {
   cycleId: string;
   participants: ParticipantOption[];
+  activeStartDate?: string;
 }) {
   const [state, action, pending] = useActionState(addCycleParticipant, initialState);
   return (
     <form action={action} className="membership-add-form">
       <input type="hidden" name="cycle_id" value={cycleId} />
+      {activeStartDate && <p className="small muted">Members can join through {activeStartDate} (Africa/Lagos). New members receive all scheduled contributions.</p>}
       <label>Add a participant<select name="participant_id" required defaultValue="" disabled={participants.length === 0}>
         <option value="" disabled>{participants.length ? "Choose an active participant" : "No available participants"}</option>
         {participants.map(person => <option value={person.id} key={person.id}>{person.full_name} · {person.participant_code}</option>)}

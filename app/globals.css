@@ -196,6 +196,19 @@ textarea {
 
 .auth-page .install-banner{max-width:440px;margin:0}
 
+/* Keep native cycle date/time controls within their grid columns. */
+.cycle-form .form-grid > label {
+  min-width: 0;
+}
+.cycle-form input[type="date"],
+.cycle-form input[type="time"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-inline-size: 0;
+}
+
 /* Native date/time controls must not impose their intrinsic width on the grid. */
 .payment-form fieldset > .payment-received-field {
   grid-column: 1 / -1;

@@ -115,9 +115,9 @@ Gate: reproducible schema and verified role restrictions before financial UI dev
 
 Implement participant management, membership, cycle drafts, activation and idempotent obligation generation.
 
-Accepted schedule rules: daily inclusive dates; weekly every seven days from cycle start; monthly on the start day clamped at month end; Africa/Lagos cutoff; freeze membership at activation.
+Accepted schedule rules: daily inclusive dates; weekly every seven days from cycle start; monthly on the start day clamped at month end; Africa/Lagos cutoff; draft membership is editable; active cycles accept additions through the start date, inclusive, then freeze membership.
 
-Gate: migration and role restrictions verified against the intended Supabase project; 20 participants over 30 daily periods at NGN 1,000 generate exactly 600 obligations totalling NGN 600,000.
+Gate: migration and role restrictions verified against the intended Supabase project; 20 participants over 30 daily periods at NGN 1,000 generate exactly 600 obligations totalling NGN 600,000. Verify active-cycle enrolment through the start date creates the full schedule atomically and that enrolment is denied after that date.
 
 ### 3. Payments and evidence
 

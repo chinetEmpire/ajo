@@ -95,10 +95,10 @@ export async function addCycleParticipant(
     target_participant_id: parsed.data.participant_id,
   });
   if (error) {
-    return { error: "Could not add that participant. Only active participants can join a draft cycle.", success: "" };
+    return { error: "Could not add that participant. Active cycles accept members only through the contribution start date, and only active participants can join.", success: "" };
   }
   revalidatePath("/cycles");
-  return { error: "", success: "Participant added to the draft cycle." };
+  return { error: "", success: "Participant added to the cycle." };
 }
 
 export async function removeCycleParticipant(

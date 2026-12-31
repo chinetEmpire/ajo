@@ -90,8 +90,8 @@ An obligation references its cycle membership. A payment references its obligati
 - `joined_at`, `status`, `created_at`, `updated_at`.
 - Unique `(cycle_id, participant_id)` for the initial version.
 - Effective dates define the agreed obligation period, independently of when membership was recorded.
-- Phase 2 requires all membership changes before activation. Activation freezes membership and snapshots the complete schedule.
-- Phase 2 membership add/remove operations are restricted to draft cycles and audited.
+- Draft membership can be changed before activation. In an active cycle, new members may be added through the start date, inclusive, using the cycle timezone; they receive the full scheduled obligation set. Enrolment closes after that date.
+- Membership removal is restricted to draft cycles. Activation snapshots existing membership and its schedule; each permitted active-cycle addition is audited and receives obligations from the saved schedule.
 - Existing debt survives participant or membership deactivation.
 
 ### contribution_obligations
@@ -296,7 +296,7 @@ Accepted for implemented phases:
 
 - Single-organisation scope; viewers have read-only access and no receipt access.
 - Reject overpayments. An advance applies only to the explicitly selected future obligation in an active cycle.
-- Daily/weekly/monthly schedule rules, inclusive boundaries, Africa/Lagos timezone, frozen membership on activation, and no late enrolment or mid-cycle withdrawal.
+- Daily/weekly/monthly schedule rules, inclusive boundaries, Africa/Lagos timezone, enrolment through the cycle start date (inclusive), and no additions or withdrawals after that date.
 - Receipt evidence is optional, attached after payment, and limited to 10 MB for JPG, PNG or PDF. The database has no automatic evidence-retention cleanup policy.
 
 Still to decide before dependent work:

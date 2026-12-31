@@ -4,7 +4,9 @@ Last updated: 2026-12-31
 
 ## Current status
 
-Phases 1–5 are implemented locally. The app includes the foundation, contribution management, payment recording, monitoring, and reports. The intended live Supabase project has not been confirmed, so live migrations, database checks, and financial reconciliation remain pending.
+Phases 1–5 are implemented locally. The app includes the foundation, contribution management, payment recording, monitoring, reports, responsive navigation, PWA installation support, and participant/payment form usability fixes.
+
+Phase 6 — release readiness is in progress. Local lint/build and browser checks have passed, but deployment, live Supabase migration verification, authenticated database workflows, financial reconciliation, and physical-device installation still remain pending.
 
 ## Completed locally
 
@@ -42,6 +44,14 @@ Phases 1–5 are implemented locally. The app includes the foundation, contribut
 - Shared server-side report loader for the UI and exports. Coverage uses contribution dates; receipt and reversal activity uses Africa/Lagos event dates.
 - Authenticated XLSX and PDF downloads with private, no-store responses. Results are paginated and capped at 1,000 rows; oversized reports return an explicit error.
 - XLSX financial values are formatted text to preserve exact NGN/kobo values. PDF fonts support Naira and Unicode names.
+
+### Phase 6 — Release readiness in progress
+
+- Static PWA manifest and branded 192px, 512px, maskable, and Apple touch icons.
+- Contextual install guidance and session dismissal on login and workspace pages.
+- Connectivity feedback and standalone mobile styling with safe-area support.
+- Responsive layouts, mobile form sizing, safe-area spacing, stacked actions, and narrow-screen overflow fixes.
+- Local browser layout checks at 320, 360, 375, 390, 414, 768, and 1024px.
 
 ## Other fixes
 
@@ -108,3 +118,9 @@ Phases 1–5 are implemented locally. The app includes the foundation, contribut
 - With user authorization to choose the best method, the form targets the participant's oldest unpaid contribution in the selected cycle. Its date and balance remain visible in the summary. Future contributions require explicit date confirmation; payment posting remains one obligation at a time.
 - Received-at now spans the full form width, with native date/time intrinsic sizing constrained to its container.
 - Component checks passed for deduplication, oldest-date allocation, remaining amount, participant/cycle switching and future confirmation. Browser width checks passed at 320/360/390/414px. Production build and application lint passed; live payment posting was not exercised.
+
+## Active-cycle enrolment
+
+- Admins and super admins can add active participants to a cycle through its start date, inclusive, in Africa/Lagos time. Adding a participant to an active cycle creates obligations for the full saved schedule in the same database transaction.
+- The add-member form closes after the start date; the database independently enforces the cutoff and preserves the existing ban on removing active-cycle members.
+- Cycle UI/action ESLint and the production build passed. `npm run lint` still reports pre-existing errors in `.tmp/install-check.cjs` and `.tmp/mobile-check.cjs`. Applying the new migration and exercising its role, date-boundary and obligation-generation behavior against Supabase remain pending.
