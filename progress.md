@@ -1,0 +1,83 @@
+# Tallyday Project Progress
+
+Last updated: 2026-12-31
+
+## Current status
+
+Phases 1–5 are implemented locally. The app includes the foundation, contribution management, payment recording, monitoring, and reports. The intended live Supabase project has not been confirmed, so live migrations, database checks, and financial reconciliation remain pending.
+
+## Completed locally
+
+### Phase 1 — Foundation
+
+- Supabase Auth/server-client integration and staff roles (`super_admin`, `admin`, `viewer`).
+- Foundation schema, row-level security, least-privilege grants, staff access controls, and private payment-proof storage.
+
+### Phase 2 — Core management
+
+- Participant registration, editing, activation/deactivation, search, and cycle enrollment.
+- Draft daily, weekly, and monthly cycles with membership management.
+- Atomic cycle activation and obligation generation.
+- Accepted schedule rules: inclusive dates; weekly periods every seven days from the start; monthly dates anchored to the start day and clamped at month end; Africa/Lagos timezone; membership frozen on activation.
+
+### Phase 3 — Payment management
+
+- Full and partial payments against a selected obligation; overpayments rejected; advances allowed only against an explicitly selected future obligation.
+- Transactional, idempotent payment posting and immutable payment history.
+- Optional private JPG/PNG/PDF evidence, limited to 10 MB, attached separately from posting.
+- Super-administrator full reversals with a reason and confirmation; reversals preserve the original payment and history.
+- Fixed the `payment_history` view SQL join after an alias error was reported.
+
+### Phase 4 — Dashboard and monitoring
+
+- Responsive mobile dashboard with cycle-specific metrics, outstanding participants, recent activity, and a seven-day receipt/reversal trend.
+- Daily, Monday–Sunday weekly, and monthly calendar views.
+- Participant statements grouped by cycle, with payment and reversal history and role-gated receipt links.
+- Security-invoker monitoring views for cycle totals, daily receipt/reversal activity, calendar days, and participant-cycle summaries.
+
+### Phase 5 — Reports and analytics
+
+- Seven reports: daily, weekly, and monthly collection; participant statement; outstanding payments; cycle report; transaction history.
+- Filters for cycle, participant, date range, status, and payment method where relevant. Each report uses one selected cycle to keep balances separate.
+- Shared server-side report loader for the UI and exports. Coverage uses contribution dates; receipt and reversal activity uses Africa/Lagos event dates.
+- Authenticated XLSX and PDF downloads with private, no-store responses. Results are paginated and capped at 1,000 rows; oversized reports return an explicit error.
+- XLSX financial values are formatted text to preserve exact NGN/kobo values. PDF fonts support Naira and Unicode names.
+
+## Other fixes
+
+- Improved the mobile home dashboard layout.
+- Resolved Next.js prerender/instant-navigation issues by placing request-time data behind local Suspense boundaries and using `io()` where required.
+
+## Local verification
+
+- `npm run lint` — passed.
+- `npm run build` — passed.
+- Report fixture smoke check verified receipt/reversal date grouping and net totals.
+- XLSX smoke check verified package structure, Unicode, and XML escaping.
+- PDF smoke check generated a valid PDF header with Unicode financial data.
+- `npm audit --omit=dev` — 0 production vulnerabilities.
+
+## Pending before production use
+
+- Confirm the intended Supabase project; the previously configured project did not match the intended one.
+- Apply and verify migrations against the confirmed project. No migration has been confirmed as applied to the intended live project.
+- Run role/RLS checks and reconcile cycles, obligations, payments, reversals, dashboard totals, statements, and exports against database records.
+- Complete mobile-device testing and Phase 6 release readiness, including installation behaviour, performance, monitoring, and database/Storage recovery verification.
+
+## Moodboard redesign - 31 December 2026
+
+- Applied white surfaces, charcoal cards, lime accents, soft shadows, rounded controls and responsive navigation across the shared interface.
+- Added a circular cycle-coverage visual using the existing calculated collection percentage; retained financial content and workflows.
+- Replaced development phase labels and technical setup instructions with user-facing copy across workspace pages and sign-in. Sample financial data remains labelled.
+- Corrected the sample dashboard participant count to match its sample cycle.
+- Verification: ESLint passed; production build compiled, type-checked and generated all routes successfully.
+- Browser visual review and authenticated live-data workflows were not verified in this pass.
+
+- Set Manrope as the default application font through next/font, including inherited form typography. ESLint and production build passed (font download required network access).
+
+## Mobile responsiveness
+
+- Fixed shrinking and wrapping for forms, long names/references, financial amounts, header controls, mobile navigation, reports and staff settings.
+- Added safe-area spacing, mobile 16px form text and narrow-screen stacked actions.
+- Browser layout checks passed at 320, 360, 375, 390, 414, 768 and 1024px for the rendered dashboard and long-content form fixtures, including bundled font styles. No document horizontal overflow detected; reviewed mobile screenshots.
+- ESLint and production build passed before the final mobile header-height correction; browser checks passed again after it. Authenticated live workflows were not exercised.

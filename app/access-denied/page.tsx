@@ -1,0 +1,2 @@
+import { signOut } from "@/features/auth/actions";
+export default function AccessDenied() { return <main className="auth-page"><section className="panel auth-card"><p className="eyebrow">STAFF ACCESS</p><h1>Access not enabled</h1><p className="muted">Your account is not active or has no staff profile. Ask a super administrator to enable your access.</p><form action={signOut}><button className="button primary">Sign out</button></form></section></main>; }
