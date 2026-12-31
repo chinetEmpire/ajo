@@ -6,6 +6,19 @@ export async function proxy(request: NextRequest) {
   const config = supabaseConfig();
   let response = NextResponse.next({ request });
   if (!config) return response;
+  const hasAuthSessionCookie = request.cookies.getAll().some(({ name }) =>
+    /^sb-.+-auth-token(?:\.\d+)?$/.test(name),
+  );
+  if (!hasAuthSessionCookie) {
+    if (request.nextUrl.pathname === "/" && ["GET", "HEAD"].includes(request.method)) {
+      const redirectResponse = NextResponse.redirect(new URL("/login", request.url));
+      redirectResponse.headers.set("Cache-Control", "private, no-store");
+      return redirectResponse;
+    }
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   const supabase = createServerClient(config.url, config.key, {
     cookies: {
       getAll: () => request.cookies.getAll(),

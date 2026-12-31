@@ -124,3 +124,8 @@ Phase 6 — release readiness is in progress. Local lint/build and browser check
 - Admins and super admins can add active participants to a cycle through its start date, inclusive, in Africa/Lagos time. Adding a participant to an active cycle creates obligations for the full saved schedule in the same database transaction.
 - The add-member form closes after the start date; the database independently enforces the cutoff and preserves the existing ban on removing active-cycle members.
 - Cycle UI/action ESLint and the production build passed. `npm run lint` still reports pre-existing errors in `.tmp/install-check.cjs` and `.tmp/mobile-check.cjs`. Applying the new migration and exercising its role, date-boundary and obligation-generation behavior against Supabase remain pending.
+
+## Unauthenticated first load
+
+- Requests to the home page without a Supabase session now redirect directly to sign-in before rendering the protected workspace. Requests with a session cookie retain the existing claims verification and refresh.
+- Local configured-dev verification returned `307` to `/login`; mobile-device and live production timing checks remain unverified.
