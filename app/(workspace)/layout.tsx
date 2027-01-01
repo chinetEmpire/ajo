@@ -1,16 +1,18 @@
 import { Suspense } from "react";
-import { WorkspaceLoading } from "@/components/workspace-loading";
-import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
+import { cacheLife, cacheTag, io } from "next/cache";
+import { AccountActions, AppShell } from "@/components/app-shell";
 import { requireStaff } from "@/lib/auth/session";
 import { supabaseConfig } from "@/lib/supabase/config";
 
-async function Workspace({ children }: { children: React.ReactNode }) {
-  if (!supabaseConfig()) return <AppShell preview>{children}</AppShell>;
+async function WorkspaceAccount() {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   await io();
   const { profile } = await requireStaff();
-  return <AppShell role={profile.role}>{children}</AppShell>;
+  return <AccountActions role={profile.role} />;
 }
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<WorkspaceLoading />}><Workspace>{children}</Workspace></Suspense>;
+  if (!supabaseConfig()) return <AppShell preview>{children}</AppShell>;
+  return <AppShell account={<Suspense fallback={<span className="role-pill" role="status">Loading account…</span>}><WorkspaceAccount /></Suspense>}>{children}</AppShell>;
 }

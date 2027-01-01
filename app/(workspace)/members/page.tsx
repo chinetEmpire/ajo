@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { UsersRound } from "lucide-react";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { ParticipantForm } from "@/features/participants/forms";
 import { ParticipantDirectory } from "@/features/participants/directory";
 import { requireStaff } from "@/lib/auth/session";
@@ -17,6 +17,9 @@ type Participant = {
 };
 
 async function ParticipantList() {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   if (!supabaseConfig()) {
     return <section className="panel empty-state"><span className="empty-icon"><UsersRound size={30} /></span><h2>Connect your workspace</h2><p>Your workspace is not available yet. Contact your administrator to manage participants.</p><Link className="button primary" href="/login">Go to sign in</Link></section>;
   }

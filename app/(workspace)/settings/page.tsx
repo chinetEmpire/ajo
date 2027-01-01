@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireStaff } from "@/lib/auth/session";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { StaffForm } from "@/features/auth/forms";
 
 async function StaffSettings() {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   if (!supabaseConfig()) return <section className="panel"><h2>Connect your workspace</h2><p className="empty-text">Your workspace is not available yet. Contact your administrator for access.</p><Link href="/login" className="button primary">Go to sign in</Link></section>;
   await io();
   const { supabase, profile } = await requireStaff();

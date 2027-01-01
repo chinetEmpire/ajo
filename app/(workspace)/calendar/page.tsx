@@ -1,7 +1,8 @@
 import Link from "next/link";
+import Form from "next/form";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense } from "react";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireStaff } from "@/lib/auth/session";
 import { calendarDateRange, formatIsoDate, getLagosDate, isIsoDate, shiftIsoDate, shiftIsoMonth } from "@/lib/dates";
 import { formatNairaFromMinorUnits } from "@/lib/money";
@@ -65,6 +66,9 @@ function sum(rows: Array<CalendarDay | Obligation>, key: "expected_minor" | "cov
 }
 
 async function CalendarWorkspace({ searchParams }: { searchParams: SearchParams }) {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   await io();
   const { supabase, profile } = await requireStaff();
   const params = await searchParams;
@@ -103,7 +107,7 @@ async function CalendarWorkspace({ searchParams }: { searchParams: SearchParams 
 
   let obligations: Obligation[] = [];
   let payments: Payment[] = [];
-  let proofs: Array<Proof & { signed_url: string }> = [];
+  let proofs: Proof[] = [];
   if (view === "daily") {
     const { data, error } = await supabase.from("obligation_balances")
       .select("obligation_id, participant_id, participant_name, participant_code, contribution_date, expected_amount_minor, net_paid_minor, remaining_minor, settlement_status, timing_status")
@@ -128,12 +132,7 @@ async function CalendarWorkspace({ searchParams }: { searchParams: SearchParams 
         .select("id, payment_id, object_path, original_file_name")
         .in("payment_id", payments.map(payment => payment.id));
       if (proofError) throw new Error("Unable to load payment evidence.");
-      proofs = await Promise.all(((proofData ?? []) as Proof[]).map(async proof => {
-        const { data: signed, error: signedError } = await supabase.storage.from("payment-proofs")
-          .createSignedUrl(proof.object_path, 120);
-        if (signedError || !signed?.signedUrl) throw new Error("Unable to create a secure receipt link.");
-        return { ...proof, signed_url: signed.signedUrl };
-      }));
+      proofs = (proofData ?? []) as Proof[];
     }
   }
 
@@ -145,12 +144,12 @@ async function CalendarWorkspace({ searchParams }: { searchParams: SearchParams 
 
   return <>
     <section className="panel">
-      <form className="monitoring-filters" action="/calendar" method="get">
+      <Form className="monitoring-filters" action="/calendar">
         <label>Contribution cycle<select name="cycle" defaultValue={cycle.id}>{cycles.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
         <label>View<select name="view" defaultValue={view}><option value="daily">Daily</option><option value="weekly">Weekly (Monday–Sunday)</option><option value="monthly">Monthly</option></select></label>
         <label>Anchor date<input type="date" name="date" defaultValue={selectedDate} required /></label>
         <button className="button primary" type="submit">View period</button>
-      </form>
+      </Form>
       <div className="section-heading"><h2>{cycle.name}</h2><span className="phase-pill">{rangeLabel}</span></div>
       <div className="monitoring-summary">
         <span>Expected <strong>{formatNairaFromMinorUnits(sum(days, "expected_minor"))}</strong></span>
@@ -187,7 +186,7 @@ async function CalendarWorkspace({ searchParams }: { searchParams: SearchParams 
             {obligationPayments.length > 0 && <div className="monitoring-payments">{obligationPayments.map(payment => <div className="monitoring-payment" key={payment.id}>
               <span>{formatNairaFromMinorUnits(payment.amount_minor)} · {payment.payment_method.replace("_", " ")} · received {paymentTime(payment.received_at)}</span>
               {payment.is_reversed && <strong className="form-error">Reversed · {payment.reversal_reason}</strong>}
-              <small>Recorded {paymentTime(payment.recorded_at)}{proofs.filter(proof => proof.payment_id === payment.id).map(proof => <span key={proof.id}> · <a className="receipt-inline-link" href={proof.signed_url} target="_blank" rel="noreferrer">View receipt: {proof.original_file_name}</a></span>)}</small>
+              <small>Recorded {paymentTime(payment.recorded_at)}{proofs.filter(proof => proof.payment_id === payment.id).map(proof => <span key={proof.id}> · <a className="receipt-inline-link" href={`/api/receipts/${proof.id}`} target="_blank" rel="noreferrer">View receipt: {proof.original_file_name}</a></span>)}</small>
             </div>)}</div>}
             {obligationPayments.length === 0 && <p className="small muted monitoring-no-payment">No payment recorded for this obligation.</p>}
           </article>;

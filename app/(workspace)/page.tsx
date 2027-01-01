@@ -3,11 +3,14 @@ import { HomeDashboard } from "@/features/dashboard/home";
 import { requireStaff } from "@/lib/auth/session";
 import { getLagosDate, shiftIsoDate } from "@/lib/dates";
 import { supabaseConfig } from "@/lib/supabase/config";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 
 type SearchParams = Promise<{ cycle?: string }>;
 
 async function LiveHome({ searchParams }: { searchParams: SearchParams }) {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   await io();
   const { supabase } = await requireStaff();
   const [{ data: cycleData, error: cycleError }, { count: participantCount, error: participantError }] = await Promise.all([

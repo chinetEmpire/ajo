@@ -44,6 +44,16 @@ npm run build
 
 Open `http://localhost:3000`.
 
+## Payment entry and loading
+
+After saving a payment, attach an optional receipt or select **Record another payment**. The next entry uses refreshed balances, clears the previous reference and remarks, and gets a new submission key. Leaving the received time blank uses the current Africa/Lagos time. A failed request keeps its original key and timestamp for a safe retry.
+
+The public login page skips session refresh. Workspace navigation renders while account details load; payment entry and recent history load independently. Receipt links on payments, calendars and participant statements authorize access and create a short-lived private link only when opened.
+
+Visited workspace pages stay in the browser's private navigation cache for up to five minutes. Main navigation links prefetch page content, and calendar, report and statement filters use client-side navigation. Successful payment, receipt, participant, cycle and staff changes invalidate workspace data so subsequent views include those changes. The header's **Refresh data** button fetches the latest data immediately, including changes made by other staff; reloading or signing out also clears the browser cache. No financial data is stored in a shared production server cache or local storage. Actions and receipt/report downloads still authorize each request independently.
+
+These changes require a new Vercel deployment from this source; no database migration or environment-variable change is required. After deployment, verify sign-in, two consecutive payments (including a partial payment), receipt upload/retry, and opening a receipt after leaving its page open for several minutes. Validate financial writes with a designated test account and test cycle.
+
 ## Foundation verification
 
 Before production use, verify:

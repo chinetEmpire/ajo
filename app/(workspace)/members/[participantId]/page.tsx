@@ -1,8 +1,9 @@
 import Link from "next/link";
+import Form from "next/form";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireStaff } from "@/lib/auth/session";
 import { formatIsoDate } from "@/lib/dates";
 import { formatNairaFromMinorUnits } from "@/lib/money";
@@ -75,6 +76,9 @@ async function ParticipantStatementData({
   params: Params;
   searchParams: SearchParams;
 }) {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   await io();
   const { supabase, profile } = await requireStaff();
   const [{ participantId }, query] = await Promise.all([params, searchParams]);
@@ -98,7 +102,7 @@ async function ParticipantStatementData({
   const selected = statements.find(item => item.cycle_id === query.cycle) ?? statements[0];
   let obligations: Obligation[] = [];
   let payments: Payment[] = [];
-  let proofs: Array<Proof & { signed_url: string }> = [];
+  let proofs: Proof[] = [];
   if (selected) {
     const { data, error } = await supabase.from("obligation_balances")
       .select("obligation_id, contribution_date, due_at, expected_amount_minor, net_paid_minor, remaining_minor, settlement_status, timing_status")
@@ -122,12 +126,7 @@ async function ParticipantStatementData({
           .select("id, payment_id, object_path, original_file_name")
           .in("payment_id", payments.map(payment => payment.id));
         if (proofError) throw new Error("Unable to load participant payment evidence.");
-        proofs = await Promise.all(((proofData ?? []) as Proof[]).map(async proof => {
-          const { data: signed, error: signedError } = await supabase.storage.from("payment-proofs")
-            .createSignedUrl(proof.object_path, 120);
-          if (signedError || !signed?.signedUrl) throw new Error("Unable to create a secure receipt link.");
-          return { ...proof, signed_url: signed.signedUrl };
-        }));
+        proofs = (proofData ?? []) as Proof[];
       }
     }
   }
@@ -137,10 +136,10 @@ async function ParticipantStatementData({
     <div className="statement-header"><span className={`phase-pill ${participant.status === "inactive" ? "inactive-pill" : "cycle-status active"}`}>{participant.status}</span><Link className="button secondary compact-button" href="/members"><ArrowLeft size={17} /> Back to participants</Link></div>
     {statements.length === 0 ? <section className="panel empty-state"><h2>No contribution history yet</h2><p>This participant has not been enrolled in an activated cycle.</p><Link className="button secondary" href="/cycles">Manage cycles</Link></section> : <>
       <section className="panel">
-        <form className="statement-filters" action={`/members/${participant.id}`} method="get">
+        <Form className="statement-filters" action={`/members/${participant.id}`}>
           <label>Contribution cycle<select name="cycle" defaultValue={selected?.cycle_id}>{statements.map(item => <option value={item.cycle_id} key={item.cycle_id}>{item.cycle_name} · {item.cycle_status}</option>)}</select></label>
           <button className="button secondary" type="submit">View statement</button>
-        </form>
+        </Form>
         {selected && <>
           <div className="section-heading"><h2>{selected.cycle_name}</h2><span className="phase-pill">{selected.cycle_frequency} · {selected.cycle_status}</span></div>
           <p className="small muted">{selected.start_date} – {selected.end_date} · {selected.obligation_count} contribution periods</p>
@@ -169,7 +168,7 @@ async function ParticipantStatementData({
                   <span>{formatNairaFromMinorUnits(payment.amount_minor)} · {payment.payment_method.replace("_", " ")}</span>
                   <span>{payment.is_reversed ? "Reversed" : "Approved"}</span>
                   <small>Received {paymentTime(payment.received_at)} · Recorded {paymentTime(payment.recorded_at)}{payment.payment_reference ? ` · Reference ${payment.payment_reference}` : ""}{payment.is_reversed && payment.reversal_reason ? ` · ${payment.reversal_reason}` : ""}
-                    {proofs.filter(proof => proof.payment_id === payment.id).map(proof => <span key={proof.id}> · <a className="receipt-inline-link" href={proof.signed_url} target="_blank" rel="noreferrer">View receipt: {proof.original_file_name}</a></span>)}
+                    {proofs.filter(proof => proof.payment_id === payment.id).map(proof => <span key={proof.id}> · <a className="receipt-inline-link" href={`/api/receipts/${proof.id}`} target="_blank" rel="noreferrer">View receipt: {proof.original_file_name}</a></span>)}
                   </small>
                 </div>)}
                 {obligationPayments.length === 0 && <p className="small muted">No payment recorded.</p>}

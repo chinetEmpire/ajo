@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { InstallApp } from "@/components/install-app";
-import { Brand } from "@/components/app-shell";
+import { Brand } from "@/components/brand";
 import { LoginForm } from "@/features/auth/forms";
 import { supabaseConfig } from "@/lib/supabase/config";
 export const metadata = { title: "Sign in" };

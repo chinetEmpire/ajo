@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import {
   ActivateCycleButton,
   AddMembershipForm,
@@ -19,6 +19,9 @@ import { supabaseConfig } from "@/lib/supabase/config";
 type Participant = ParticipantOption & { status: "active" | "inactive" };
 type MembershipRow = { id: string; cycle_id: string; participant_id: string; effective_start_date: string };
 async function CycleList() {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   if (!supabaseConfig()) {
     return <section className="panel empty-state"><span className="empty-icon"><CalendarDays size={30} /></span><h2>Connect your workspace</h2><p>Your workspace is not available yet. Contact your administrator to get started.</p><Link className="button primary" href="/login">Go to sign in</Link></section>;
   }

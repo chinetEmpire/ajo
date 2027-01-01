@@ -49,7 +49,7 @@ export function PaymentRecorder({
   cycles: PaymentCycle[];
   obligations: PaymentObligation[];
 }) {
-  const firstCycle = cycles[0]?.id ?? "";
+  const firstCycle = cycles.find(cycle => obligations.some(item => item.cycle_id === cycle.id))?.id ?? cycles[0]?.id ?? "";
   const [cycleId, setCycleId] = useState(firstCycle);
   const firstObligation = outstandingForCycle(obligations, firstCycle)[0];
   const [obligationId, setObligationId] = useState(firstObligation?.obligation_id ?? "");
@@ -63,6 +63,7 @@ export function PaymentRecorder({
   const [uploadMessage, setUploadMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const submissionKey = useRef("");
+  const formRef = useRef<HTMLFormElement>(null);
   const availableObligations = outstandingForCycle(obligations, cycleId);
   const selectedObligation = availableObligations.find(item => item.obligation_id === obligationId);
   const participants = Array.from(new Map(
@@ -86,8 +87,14 @@ export function PaymentRecorder({
 
   function submitPayment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || paymentId) return;
     const form = event.currentTarget;
     const formData = new FormData(form);
+    if (!receivedAt) {
+      const timestamp = lagosDateTimeNow();
+      formData.set("received_at_local", timestamp);
+      setReceivedAt(timestamp);
+    }
     if (selectedObligation?.timing_status === "future" && formData.get("confirm_advance") !== "on") {
       setErrorMessage("Confirm the future contribution date before recording an advance.");
       return;
@@ -96,14 +103,35 @@ export function PaymentRecorder({
     formData.set("submission_key", submissionKey.current);
     setErrorMessage("");
     startTransition(async () => {
-      const result = await recordPayment(formData);
-      if (result.error) {
-        setErrorMessage(result.error);
-        return;
+      try {
+        const result = await recordPayment(formData);
+        if (result.error) {
+          setErrorMessage(result.error);
+          return;
+        }
+        setPaymentId(result.paymentId);
+        setErrorMessage("");
+      } catch {
+        setErrorMessage("Could not confirm the payment. Retry with the same details to avoid recording it twice.");
       }
-      setPaymentId(result.paymentId);
-      setErrorMessage("");
     });
+  }
+
+  function recordAnother() {
+    const nextCycleId = outstandingForCycle(obligations, cycleId).length > 0 ? cycleId : firstCycle;
+    const nextObligation = outstandingForCycle(obligations, nextCycleId)[0];
+    formRef.current?.reset();
+    setCycleId(nextCycleId);
+    setObligationId(nextObligation?.obligation_id ?? "");
+    setAmount(nextObligation ? formatMinorUnitsForInput(nextObligation.remaining_minor) : "");
+    setReceivedAt("");
+    setPaymentId("");
+    setSelectedFile(null);
+    setUploadKey("");
+    setProofAttached(false);
+    setErrorMessage("");
+    setUploadMessage("");
+    submissionKey.current = "";
   }
 
   function submitProof() {
@@ -116,13 +144,17 @@ export function PaymentRecorder({
     formData.set("upload_key", currentKey);
     formData.set("proof", selectedFile);
     startTransition(async () => {
-      const result = await uploadPaymentProof(formData);
-      if (result.error) {
-        setUploadMessage(result.error);
-        return;
+      try {
+        const result = await uploadPaymentProof(formData);
+        if (result.error) {
+          setUploadMessage(result.error);
+          return;
+        }
+        setProofAttached(true);
+        setUploadMessage("Receipt securely attached.");
+      } catch {
+        setUploadMessage("Could not confirm the upload. Your payment is recorded; retry the receipt upload.");
       }
-      setProofAttached(true);
-      setUploadMessage("Receipt securely attached.");
     });
   }
 
@@ -132,7 +164,7 @@ export function PaymentRecorder({
       <p className="muted">{cycles.length === 0 ? "There are no active cycles yet." : "All obligations in active cycles are fully covered."}</p>
       <Link className="button secondary" href="/cycles">Manage contribution cycles</Link>
     </div> : <>
-      <form className="form-stack payment-form" onSubmit={submitPayment} onChange={() => { if (!paymentId) submissionKey.current = ""; }}>
+      <form ref={formRef} className="form-stack payment-form" onSubmit={submitPayment} onChange={() => { if (!paymentId) submissionKey.current = ""; }}>
         <fieldset disabled={pending || Boolean(paymentId)}>
           <label>Contribution cycle<select name="cycle_id" value={cycleId} onChange={event => chooseCycle(event.target.value)} required>
             {cycles.map(cycle => <option value={cycle.id} key={cycle.id}>{cycle.name}</option>)}
@@ -152,19 +184,20 @@ export function PaymentRecorder({
           </label>}
           <label>Amount received (NGN)<input name="amount" value={amount} onChange={event => { setAmount(event.target.value); submissionKey.current = ""; }} inputMode="decimal" pattern="^\d+(\.\d{1,2})?$" required maxLength={20} /></label>
           <label>Payment method<select name="payment_method" defaultValue="bank_transfer"><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="other">Other</option></select></label>
-          <label className="payment-received-field">Received at (Africa/Lagos)<input name="received_at_local" type="datetime-local" value={receivedAt} onChange={event => { setReceivedAt(event.target.value); submissionKey.current = ""; }} required /></label>
+          <label className="payment-received-field">Received at (Africa/Lagos; leave blank for now)<input name="received_at_local" type="datetime-local" value={receivedAt} onChange={event => { setReceivedAt(event.target.value); submissionKey.current = ""; }} /></label>
           <label>Payment reference (optional)<input name="payment_reference" maxLength={120} /></label>
           <label>Remarks (optional)<textarea name="remarks" rows={3} maxLength={1000} /></label>
         </fieldset>
-        {!receivedAt && <button className="button secondary" type="button" onClick={() => setReceivedAt(lagosDateTimeNow())}>Use current time</button>}
+        {!receivedAt && !paymentId && <button className="button secondary" type="button" disabled={pending} onClick={() => setReceivedAt(lagosDateTimeNow())}>Use current time</button>}
         <button className="button primary" disabled={pending || Boolean(paymentId) || !obligationId}>{pending ? "Recording…" : "Record payment"}</button>
         {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
       </form>
+    </>}
       {paymentId && <section className="proof-upload-panel" aria-live="polite">
         <h3>Payment recorded</h3>
         <p className="small muted">Payment ID: {paymentId}. A receipt is optional. Upload it separately so an upload retry never posts the payment twice.</p>
         {!proofAttached && <label>Receipt evidence (JPG, PNG or PDF; up to 10 MB)
-          <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={event => {
+          <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={pending} onChange={event => {
             const file = event.target.files?.[0] ?? null;
             setSelectedFile(file);
             setUploadKey(file ? crypto.randomUUID() : "");
@@ -173,8 +206,8 @@ export function PaymentRecorder({
         </label>}
         {!proofAttached && <button className="button secondary" onClick={submitProof} disabled={pending || !selectedFile}>{pending ? "Uploading…" : uploadKey ? "Upload / retry receipt" : "Upload receipt"}</button>}
         {uploadMessage && <p className={proofAttached ? "green" : "form-error"} role={proofAttached ? "status" : "alert"}>{uploadMessage}</p>}
+        <button className="button primary" type="button" disabled={pending} onClick={recordAnother}>Record another payment</button>
       </section>}
-    </>}
   </section>;
 }
 

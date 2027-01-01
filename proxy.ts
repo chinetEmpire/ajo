@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/login" || request.nextUrl.pathname === "/access-denied") {
+    return NextResponse.next({ request });
+  }
   const config = supabaseConfig();
   let response = NextResponse.next({ request });
   if (!config) return response;
@@ -10,7 +13,7 @@ export async function proxy(request: NextRequest) {
     /^sb-.+-auth-token(?:\.\d+)?$/.test(name),
   );
   if (!hasAuthSessionCookie) {
-    if (request.nextUrl.pathname === "/" && ["GET", "HEAD"].includes(request.method)) {
+    if (!request.nextUrl.pathname.startsWith("/api/") && ["GET", "HEAD"].includes(request.method)) {
       const redirectResponse = NextResponse.redirect(new URL("/login", request.url));
       redirectResponse.headers.set("Cache-Control", "private, no-store");
       return redirectResponse;

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/session";
 import { parseNairaToMinorUnits } from "@/lib/money";
@@ -71,6 +71,7 @@ export async function recordPayment(form: FormData) {
     return { error: "The payment response was incomplete. Refresh and check the payment history.", paymentId: "" };
   }
 
+  updateTag("workspace");
   revalidatePath("/record");
   revalidatePath("/");
   return { error: "", paymentId: data };
@@ -131,6 +132,8 @@ export async function uploadPaymentProof(form: FormData) {
       existing.mime_type === file.type &&
       existing.size_bytes === file.size &&
       existing.uploaded_by === profile.id) {
+      updateTag("workspace");
+      revalidatePath("/record");
       return { error: "", proofId: existing.id };
     }
     return { error: "This upload key is already associated with different receipt details.", proofId: "" };
@@ -168,6 +171,7 @@ export async function uploadPaymentProof(form: FormData) {
         attached.mime_type === file.type &&
         attached.size_bytes === file.size &&
         attached.uploaded_by === profile.id) {
+        updateTag("workspace");
         revalidatePath("/record");
         return { error: "", proofId: attached.id };
       }
@@ -180,6 +184,7 @@ export async function uploadPaymentProof(form: FormData) {
     return { error: "Receipt could not be linked to the payment. Retry the upload.", proofId: "" };
   }
 
+  updateTag("workspace");
   revalidatePath("/record");
   return { error: "", proofId };
 }
@@ -209,6 +214,7 @@ export async function reversePayment(form: FormData) {
     if (error.message.includes("not found")) return { error: "This payment no longer exists." };
     return { error: "The payment could not be reversed. Refresh and check its current status." };
   }
+  updateTag("workspace");
   revalidatePath("/record");
   revalidatePath("/");
   return { error: "" };

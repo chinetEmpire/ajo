@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/session";
@@ -63,6 +63,7 @@ export async function saveParticipant(
     return { error: "This participant no longer exists or cannot be changed.", success: "" };
   }
 
+  updateTag("workspace");
   revalidatePath("/members");
   revalidatePath("/cycles");
   revalidatePath("/");

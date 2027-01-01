@@ -1,6 +1,30 @@
 # Tallyday Project Progress
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
+
+## Next task — Date-range contribution payments
+
+Status: proposed plan saved for review; implementation has not started.
+
+Allow one member payment to cover multiple scheduled contribution dates within one cycle. Example: one NGN 7,000 receipt covers seven days at NGN 1,000 per day.
+
+### Proposed implementation
+
+1. Add **Single contribution** and **Date range** payment options. For a range, staff select the member, cycle, start date and end date.
+2. Preview each scheduled date, its outstanding balance and the proposed allocation before saving. Skip fully paid dates, allocate only the remaining balance for partially paid dates, and reject dates outside the cycle's schedule.
+3. Recommended behavior: allocate the money immediately and label future contributions **Prepaid**. As each date arrives in Africa/Lagos time, show that contribution as covered using its existing allocation; no daily money-moving job is needed.
+4. Store one payment receipt with multiple obligation allocations in a new allocation table. Keep the amount received, payment method, reference and proof on the receipt. Preserve compatibility with existing single-obligation payments and their history.
+5. Save the receipt and all allocations in one database transaction. Recheck balances, enforce staff permissions, prevent concurrent over-allocation, and retain idempotency so retries cannot duplicate a payment.
+6. Update payment history, participant statements, calendar views, dashboard totals and exports. Show the covered range with expandable daily allocations. Cash reports count the receipt once on its received date; contribution reports attribute coverage to each obligation date. Reversals undo the allocations while preserving the original receipt and audit trail. Invalidate affected browser caches after changes.
+7. Test future dates and Africa/Lagos day boundaries, partially and fully paid dates, insufficient/excess amounts, concurrent payments, retries, reversals, and compatibility with existing records. Verify migrations and reconciliation on a test database and Vercel preview before production release.
+
+### Recommended first-version amount rule
+
+Require the payment amount to equal the selected dates' total outstanding balance. If it differs, display the difference and ask staff to adjust the range or amount. Do not silently redistribute money or leave excess funds unassigned.
+
+### Decision required before implementation
+
+Confirm whether future dates should show **Prepaid immediately** (recommended), or remain unpaid until funds are formally applied each day. The latter requires an advance balance, a reliable daily processing job, idempotent allocation, and catch-up handling for missed runs. The recommendation and amount rule are not yet approved.
 
 ## Current status
 

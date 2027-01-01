@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { requireStaff } from "@/lib/auth/session";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 export async function signIn(_previous: { error: string }, form: FormData) {
   if (!supabaseConfig()) return { error: "Connect Supabase to enable staff sign-in. See the setup guide in README.md." };
@@ -28,6 +28,7 @@ export async function updateStaff(_previous: { error: string; success?: string }
   if (!parsed.success) return { error: "Select a valid staff member, role and access status." };
   const { error } = await supabase.rpc("set_staff_access", { target_id: parsed.data.id, new_role: parsed.data.role, active: parsed.data.active === "true" });
   if (error) return { error: "Unable to update access. You cannot change your own access or remove the last active super administrator." };
+  updateTag("workspace");
   revalidatePath("/settings");
   return { error: "", success: "Staff access updated." };
 }

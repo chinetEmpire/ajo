@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Form from "next/form";
 import { Suspense } from "react";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { FileDown } from "lucide-react";
 import { requireStaff } from "@/lib/auth/session";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -79,6 +80,9 @@ function ReportResults({ data, query }: { data: ReportData; query: string }) {
 }
 
 async function ReportsWorkspace({ searchParams }: { searchParams: SearchParams }) {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  cacheTag("workspace");
   await io();
   const { supabase } = await requireStaff();
   const [{ data: cycleData, error: cycleError }, { data: participantData, error: participantError }, params] = await Promise.all([
@@ -148,7 +152,7 @@ async function ReportsWorkspace({ searchParams }: { searchParams: SearchParams }
 
   return <div className="management-stack report-workspace">
     <section className="panel">
-      <form className="report-filters" action="/reports" method="get">
+      <Form className="report-filters" action="/reports">
         <label>Report
           <select name="report" defaultValue={filters.report}>
             {reportTypes.map(type => <option value={type} key={type}>{reportTitles[type]}</option>)}
@@ -182,7 +186,7 @@ async function ReportsWorkspace({ searchParams }: { searchParams: SearchParams }
           </select>
         </label>
         <button className="button primary" type="submit">Run report</button>
-      </form>
+      </Form>
       <p className="report-filter-note">{reportNote(filters.report)}</p>
       {filterNotices.length > 0 && <p className="report-filter-note" role="status">{filterNotices.join(" ")}</p>}
       {filters.report === "participant_statement" && !filters.participantId && <p className="report-error" role="status">Select a participant to run an individual statement.</p>}

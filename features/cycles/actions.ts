@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/session";
 import { parseNairaToMinorUnits } from "@/lib/money";
@@ -69,6 +69,7 @@ export async function saveCycle(
     return { error: "Could not save this draft cycle. Check that the cycle is still a draft and try again.", success: "" };
   }
 
+  updateTag("workspace");
   revalidatePath("/cycles");
   return { error: "", success: parsed.data.id ? "Draft cycle updated." : "Draft cycle created." };
 }
@@ -97,6 +98,7 @@ export async function addCycleParticipant(
   if (error) {
     return { error: "Could not add that participant. Active cycles accept members only through the contribution start date, and only active participants can join.", success: "" };
   }
+  updateTag("workspace");
   revalidatePath("/cycles");
   return { error: "", success: "Participant added to the cycle." };
 }
@@ -119,6 +121,7 @@ export async function removeCycleParticipant(
   if (error) {
     return { error: "Could not remove this participant. Membership is frozen once a cycle is activated.", success: "" };
   }
+  updateTag("workspace");
   revalidatePath("/cycles");
   return { error: "", success: "Participant removed from the draft cycle." };
 }
@@ -141,6 +144,7 @@ export async function activateCycle(
   if (error) {
     return { error: "Could not activate this cycle. Confirm it has active participants and valid schedule details.", success: "" };
   }
+  updateTag("workspace");
   revalidatePath("/cycles");
   return { error: "", success: `Cycle activated with ${data} obligations.` };
 }
